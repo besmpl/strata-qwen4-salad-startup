@@ -51,7 +51,7 @@ def main():
         target = root / ('Qwen4-35B-A3B-UD-Q4_K_XL-' + suffix)
         print('Preparing', source, flush=True)
         fetch(BASE + source, target, sha)
-    os.environ.update(MODEL_PATH=str(root), FAMILY='qwen4', MODEL='UD-Q4_K_XL',
+    os.environ.update(MODEL_PATH=str(root), FAMILY='qwen4-35b-a3b', MODEL='UD-Q4_K_XL',
                       CONTEXT='32768', PARALLEL='1', KV='int8', VISION='off',
                       DRAFTING='off', PORT=os.environ.get('PORT', '8080'))
     os.execv('/opt/strata/entrypoint.sh', ['/opt/strata/entrypoint.sh', 'run'])

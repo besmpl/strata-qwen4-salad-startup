@@ -39,6 +39,7 @@ class DownloadTests(unittest.TestCase):
             start.main()
             self.assertEqual(fetch.call_count, 2)
             self.assertEqual(os.environ['MODEL'], 'UD-Q4_K_XL')
+            self.assertEqual(os.environ['FAMILY'], 'qwen4-35b-a3b')
             self.assertEqual(os.environ['VISION'], 'off')
             exe.assert_called_once_with('/opt/strata/entrypoint.sh', ['/opt/strata/entrypoint.sh', 'run'])
 
