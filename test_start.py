@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import importlib.util
 import os
@@ -34,13 +35,37 @@ class DownloadTests(unittest.TestCase):
             fetch.assert_not_called()
     def test_environment_and_entrypoint(self):
         with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {'API_KEY':'x'*32}), \
-             patch.object(start, 'fetch') as fetch, patch.object(start.os, 'execv') as exe, \
+             patch.object(start, 'fetch') as fetch, patch.object(start, 'serve', return_value=0) as serve, \
              patch.object(start, 'Path', return_value=Path(d)):
             start.main()
             self.assertEqual(fetch.call_count, 2)
             self.assertEqual(os.environ['MODEL'], 'UD-Q4_K_XL')
             self.assertEqual(os.environ['FAMILY'], 'qwen4-35b-a3b')
             self.assertEqual(os.environ['VISION'], 'off')
-            exe.assert_called_once_with('/opt/strata/entrypoint.sh', ['/opt/strata/entrypoint.sh', 'run'])
+            self.assertEqual(os.environ['LOOP'], 'off')
+            serve.assert_awaited_once_with(int(os.environ['PORT']))
+
+class RelayTests(unittest.IsolatedAsyncioTestCase):
+    async def test_forward_between_ip_families_on_same_port(self):
+        async def upstream(reader, writer):
+            writer.write((await reader.read()).upper())
+            await writer.drain()
+            writer.close()
+            await writer.wait_closed()
+
+        async with await asyncio.start_server(upstream, '127.0.0.1', 0) as backend:
+            port = backend.sockets[0].getsockname()[1]
+            async def accept(reader, writer):
+                await start.relay(reader, writer, port)
+            async with await asyncio.start_server(accept, '::', port):
+                reader, writer = await asyncio.open_connection('::1', port)
+                try:
+                    writer.write(b'relay me')
+                    await writer.drain()
+                    writer.write_eof()
+                    self.assertEqual(await asyncio.wait_for(reader.read(), 2), b'RELAY ME')
+                finally:
+                    writer.close()
+                    await writer.wait_closed()
 
 if __name__ == '__main__': unittest.main()
