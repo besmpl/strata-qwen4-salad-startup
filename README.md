@@ -11,3 +11,15 @@ Run `python3 start.py` as the container command in the official image after supp
 ## Verification status
 
 The shard hashes are from the pinned Hugging Face model revision. Local tests exercise download, hash mismatch and secret validation, but do not validate the Strata engine, image compatibility, download capacity, external gateway, restart or live model inference. This is a candidate, not a proven durable production deployment.
+
+## Candidate Salad configuration
+
+The image tag is published; its runtime has not been tested for this workload. Create a separate group (do not change the existing one) with the image `ghcr.io/niko1221/strata:0.2.28-cuda12`, authenticated Container Gateway port `8080`, RTX 3090, 4 vCPU, 38 GB RAM, 250 GB disk, High priority. Supply a separate strong, stable `API_KEY` using Salad's environment configuration; treat it as a secret. The Salad gateway credential remains separate. Do not set or record either credential in source control.
+
+The following is a three-argument command override. The pinned bootstrap commit and SHA-256 protect against accidental changes to the downloaded script. It fetches only the script, which then verifies the model shards before starting Strata. The override replaces the image's default entrypoint; the script explicitly restores it after preparation.
+
+1. `/opt/strata/terminal/python/bin/python3`
+2. `-c`
+3. `import hashlib,urllib.request; u='https://raw.githubusercontent.com/besmpl/strata-qwen4-salad-startup/214dd91c2a568e799584bd635ff3a1decdfc47de/start.py'; b=urllib.request.urlopen(u,timeout=60).read(); assert hashlib.sha256(b).hexdigest()=='4a421ae7cc66f0f34a8bc9893ec7401334d679cd108f83e07dea75ecedaf7a97', 'bootstrap checksum mismatch'; exec(compile(b,u,'exec'),{'__name__':'__main__'})`
+
+On an actual test, confirm that allocation logs show both shard hashes verified, that the server reports ready, and that authenticated `/v1/models` and `/v1/chat/completions` work through the Salad gateway. Then deliberately recreate an explicitly designated test instance and repeat the external tests. Until those checks pass, this is not a verified durable deployment.
