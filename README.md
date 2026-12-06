@@ -20,6 +20,6 @@ The following is a three-argument command override. The pinned bootstrap commit 
 
 1. `/opt/strata/terminal/python/bin/python3`
 2. `-c`
-3. `import hashlib,urllib.request; u='https://raw.githubusercontent.com/besmpl/strata-qwen4-salad-startup/214dd91c2a568e799584bd635ff3a1decdfc47de/start.py'; b=urllib.request.urlopen(u,timeout=60).read(); assert hashlib.sha256(b).hexdigest()=='4a421ae7cc66f0f34a8bc9893ec7401334d679cd108f83e07dea75ecedaf7a97', 'bootstrap checksum mismatch'; exec(compile(b,u,'exec'),{'__name__':'__main__'})`
+3. `import hashlib,urllib.request; u='https://raw.githubusercontent.com/besmpl/strata-qwen4-salad-startup/4d89b1e9144b3d11cd968d1e99b9d3409b9e93f0/start.py'; b=urllib.request.urlopen(u,timeout=60).read(); assert hashlib.sha256(b).hexdigest()=='ac302c327b3f043491ee8d4b7064967e3d142776b88274b4818417cb28efb482', 'bootstrap checksum mismatch'; exec(compile(b,u,'exec'),{'__name__':'__main__'})`
 
 On an actual test, confirm that allocation logs show both shard hashes verified, that the server reports ready, and that authenticated `/v1/models` and `/v1/chat/completions` work through the Salad gateway. Then deliberately recreate an explicitly designated test instance and repeat the external tests. Until those checks pass, this is not a verified durable deployment.
